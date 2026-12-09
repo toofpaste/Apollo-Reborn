@@ -161,7 +161,11 @@ static BOOL ApolloDuoRailIsFeedContentController(UIViewController *controller) {
         // Account > Comments uses its own Texture controller, including
         // inline media and the attached post preview beneath each comment.
         || [name isEqualToString:@"Apollo.UserCommentsViewController"]
-        || [name isEqualToString:@"Apollo.ProfileViewController"];
+        || [name isEqualToString:@"Apollo.ProfileViewController"]
+        // Inbox rows change height in place when Translation swaps a body.
+        // Unlisted, Texture re-measured such a row at the full table width
+        // and left its node shorter than the row, clipping the footer.
+        || [name isEqualToString:@"Apollo.InboxViewController"];
 }
 
 static char kApolloDuoFeedTableKey;
@@ -579,6 +583,7 @@ CGRect ApolloDuoLayoutVerticalDivision(UIView *view) {
 }
 
 NSNotificationName const ApolloDuoFoldDidChangeNotification = @"ApolloDuoFoldDidChange";
+NSNotificationName const ApolloDuoHingeStatusDidChangeNotification = @"ApolloDuoHingeStatusDidChange";
 
 // UIKit sends no event when the division region changes, and it can publish
 // ~1.5s after the hinge. One tracker per window re-reads it after each hinge
@@ -623,6 +628,8 @@ static char kApolloDuoFoldTrackerKey;
     if (status != self.status) {
         ApolloLog(@"[DuoFold] hinge status %ld -> %ld", (long)self.status, (long)status);
         self.status = status;
+        [NSNotificationCenter.defaultCenter postNotificationName:ApolloDuoHingeStatusDidChangeNotification
+                                                          object:self.window];
     }
     [self check];
     // Each update extends one running watch.
