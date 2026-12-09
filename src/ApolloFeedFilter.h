@@ -12,9 +12,15 @@ typedef NS_ENUM(NSInteger, ApolloFeedContentMode) {
 @property (nonatomic, copy, readonly) NSSet<NSString *> *seenIDs;
 - (instancetype)hidingSeenIDs:(NSArray<NSString *> *)identifiers;
 - (instancetype)unhidingSeen;
+- (instancetype)withMode:(ApolloFeedContentMode)mode;
 - (instancetype)togglingMode:(ApolloFeedContentMode)mode;
 - (BOOL)hidesPost:(NSString *)fullName nsfw:(BOOL)nsfw;
 @end
+
+// The timestamp belongs to the last foreground opening, including a cold launch.
+// Selecting a mode during that visit does not extend the interval.
+FOUNDATION_EXPORT ApolloFeedContentMode ApolloFeedModeOnOpen(NSUserDefaults *defaults, NSDate *now);
+FOUNDATION_EXPORT void ApolloFeedRememberMode(NSUserDefaults *defaults, ApolloFeedContentMode mode);
 
 // Return the snapshot installed on this table, or its newly constructed cell
 // when Texture measures a cell before assigning its owningNode.

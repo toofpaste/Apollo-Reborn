@@ -10,6 +10,18 @@
 extern NSInteger ApolloPostsTypeTagFromViewController(UIViewController *);
 static char menuKey, filterKey, replacedButtonKey, scrollObservation;
 static NSString *const positionKey = @"ApolloFeedFilterButtonPosition";
+static ApolloFeedContentMode contentMode = ApolloFeedHideNSFW;
+static BOOL needsForegroundOpen = YES;
+static NSString *const modeChanged = @"ApolloFeedContentModeChanged";
+
+static void OpenFilterSession(void) {
+    if (!needsForegroundOpen) return;
+    needsForegroundOpen = NO;
+    ApolloFeedContentMode mode = ApolloFeedModeOnOpen(NSUserDefaults.standardUserDefaults, NSDate.date);
+    if (mode == contentMode) return;
+    contentMode = mode;
+    [NSNotificationCenter.defaultCenter postNotificationName:modeChanged object:nil];
+}
 
 ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
     return objc_getAssociatedObject(node, &filterKey);
@@ -47,6 +59,8 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
         _button.accessibilityLabel = @"Feed filters";
         _button.accessibilityHint = @"Opens filter options. Drag to move.";
         [feed.view addSubview:_button];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(modeChanged:)
+                                                  name:modeChanged object:nil];
         [self layout];
     }
     return self;
@@ -75,7 +89,7 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
     CGFloat y = area.origin.y + self.position.y * MAX(0, area.size.height - 44);
     self.button.frame = CGRectMake(round(x), round(y), 44, 44);
     UIView *host = self.feed.view;
-    if (!self.panel && host.subviews.lastObject != self.button) [host bringSubviewToFront:self.button];
+    if (!self.button.hidden && !self.panel && host.subviews.lastObject != self.button) [host bringSubviewToFront:self.button];
     if (!self.panel) return;
     CGFloat panelWidth = MIN(206, area.size.width);
     CGFloat height = MIN(4 * 44 + 3 * 4, area.size.height);
@@ -113,16 +127,26 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
 
 - (void)applyFilter:(ApolloFeedFilter *)filter {
     self.filter = (filter.seenIDs.count || filter.mode != ApolloFeedAllContent) ? filter : nil;
-    self.identity = self.filter ? [self feedIdentity] : nil;
+    self.identity = self.filter.seenIDs.count ? [self feedIdentity] : nil;
     id table = ApolloObjectIvar(self.feed, "tableNode");
     objc_setAssociatedObject(table, &filterKey, self.filter, OBJC_ASSOCIATION_RETAIN);
     if ([table respondsToSelector:@selector(reloadData)]) [table reloadData];
 }
 
+- (void)useCurrentMode {
+    if (self.filter.mode != contentMode)
+        [self applyFilter:[(self.filter ?: [ApolloFeedFilter new]) withMode:contentMode]];
+}
+
+- (void)modeChanged:(NSNotification *)notification {
+    [self dismiss];
+    [self useCurrentMode];
+}
+
 - (void)checkFeed {
     if (self.identity && ![self.identity isEqual:[self feedIdentity]]) {
         [self dismiss];
-        if (self.filter) [self applyFilter:nil];
+        if (self.filter.seenIDs.count) [self applyFilter:[self.filter unhidingSeen]];
         self.identity = nil;
     }
 }
@@ -138,8 +162,14 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
             break;
         }
         case 1: [self applyFilter:[current unhidingSeen]]; break;
-        case 2: [self applyFilter:[current togglingMode:ApolloFeedHideNSFW]]; break;
-        case 3: [self applyFilter:[current togglingMode:ApolloFeedOnlyNSFW]]; break;
+        case 2:
+        case 3: {
+            ApolloFeedContentMode choice = sender.tag == 2 ? ApolloFeedHideNSFW : ApolloFeedOnlyNSFW;
+            contentMode = [current togglingMode:choice].mode;
+            ApolloFeedRememberMode(NSUserDefaults.standardUserDefaults, contentMode);
+            [NSNotificationCenter.defaultCenter postNotificationName:modeChanged object:nil];
+            break;
+        }
     }
     [self dismiss];
 }
@@ -242,7 +272,7 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
     self.outside = nil;
     [self.panel removeFromSuperview];
     self.panel = nil;
-    if (!self.filter) self.identity = nil;
+    if (!self.filter.seenIDs.count) self.identity = nil;
 }
 
 - (void)dealloc {
@@ -252,32 +282,38 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
 @end
 
 static void SyncMenu(UIViewController *feed) {
+    if (!NSThread.isMainThread || ApolloIsRecentlyReadFeed(feed)) return;
+    if (needsForegroundOpen && UIApplication.sharedApplication.applicationState != UIApplicationStateBackground)
+        OpenFilterSession();
     ApolloFeedMenu *menu = objc_getAssociatedObject(feed, &menuKey);
     UIButton *native = ApolloObjectIvar(feed, "hideReadPostsButton");
     BOOL enabled = [NSUserDefaults.standardUserDefaults boolForKey:@"ShowHideReadPostsFloatingActionButton"];
-    if (!enabled || ![native isKindOfClass:UIButton.class] || ApolloIsRecentlyReadFeed(feed)) {
-        if (menu) {
-            [menu dismiss];
-            if (menu.filter) [menu applyFilter:nil];
-            objc_setAssociatedObject(feed, &menuKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-        if (native) objc_setAssociatedObject(native, &replacedButtonKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        return;
-    }
-    if (!menu && !native.superview) return;
-    if (!objc_getAssociatedObject(native, &replacedButtonKey)) {
+    BOOL showButton = enabled && [native isKindOfClass:UIButton.class] && native.superview;
+    if (showButton && !objc_getAssociatedObject(native, &replacedButtonKey)) {
         objc_setAssociatedObject(native, &replacedButtonKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         native.hidden = YES;
+    } else if (!showButton && objc_getAssociatedObject(native, &replacedButtonKey)) {
+        objc_setAssociatedObject(native, &replacedButtonKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (!menu) {
         menu = [[ApolloFeedMenu alloc] initWithFeed:feed];
         objc_setAssociatedObject(feed, &menuKey, menu, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    if (!showButton && !menu.button.hidden) {
+        [menu dismiss];
+        if (menu.filter.seenIDs.count) [menu applyFilter:[menu.filter unhidingSeen]];
+    }
+    menu.button.hidden = !showButton;
     [menu checkFeed];
+    [menu useCurrentMode];
     [menu layout];
 }
 
 %hook _TtC6Apollo19PostsViewController
+- (void)viewDidLoad {
+    %orig;
+    SyncMenu((UIViewController *)self);
+}
 - (void)viewDidLayoutSubviews {
     %orig;
     SyncMenu((UIViewController *)self);
@@ -294,7 +330,7 @@ static void SyncMenu(UIViewController *feed) {
 - (void)redditAccountChangedWithNotification:(NSNotification *)notification {
     ApolloFeedMenu *menu = objc_getAssociatedObject(self, &menuKey);
     [menu dismiss];
-    if (menu.filter) [menu applyFilter:nil];
+    if (menu.filter.seenIDs.count) [menu applyFilter:[menu.filter unhidingSeen]];
     %orig;
 }
 %end
@@ -317,3 +353,14 @@ static void SyncMenu(UIViewController *feed) {
     } copy];
 }
 %end
+
+%ctor {
+    %init;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:NSOperationQueue.mainQueue
+                    usingBlock:^(__unused NSNotification *note) { needsForegroundOpen = YES; }];
+    for (NSString *name in @[UIApplicationWillEnterForegroundNotification, UIApplicationDidBecomeActiveNotification]) {
+        [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue
+                        usingBlock:^(__unused NSNotification *note) { OpenFilterSession(); }];
+    }
+}
