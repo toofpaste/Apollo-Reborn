@@ -20,7 +20,7 @@ UIImage * _Nullable ApolloPostsFeedSizeImage(BOOL compact);
 // keeping the top visible post in place, the way Apollo's own Compact/Large
 // menu action does. `around` runs the rebuild (to answer the size read).
 // NO when this binary isn't supported; the caller reloads instead.
-BOOL ApolloPostsFeedRedrawInPlace(UIViewController *feed, void (^around)(dispatch_block_t rebuild));
+BOOL ApolloPostsFeedRedrawInPlace(UIViewController *feed, void (^ _Nullable around)(dispatch_block_t rebuild));
 
 #ifdef __cplusplus
 }

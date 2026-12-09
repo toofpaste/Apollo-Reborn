@@ -294,6 +294,7 @@ ApolloReborn_FILES = \
     $(SRC_DIR)/settings/ApolloSettingsTabMenu.xm \
     $(SRC_DIR)/settings/ApolloShortcutListEditing.xm \
     $(SRC_DIR)/ApolloUpvotedPostsFeed.m \
+    $(SRC_DIR)/ApolloBatchUnvote.xm \
     $(SRC_DIR)/ApolloRecentlyRead.xm \
     $(SRC_DIR)/ApolloIntelligenceBridge.xm \
     $(SRC_DIR)/settings/ApolloSiriSettingsViewController.m \
@@ -400,7 +401,8 @@ ApolloReborn_FILES = \
     $(SRC_DIR)/ApolloGoogleSearchTab.m \
     $(SRC_DIR)/ApolloNativeSearchFilters.xm \
     $(SRC_DIR)/ApolloHiddenSaved.xm \
-    $(SRC_DIR)/ApolloHiddenSavedController.m \
+    $(SRC_DIR)/ApolloHiddenSavedFeed.xm \
+    $(SRC_DIR)/ApolloHiddenSavedEditor.m \
     $(SRC_DIR)/ApolloCommentSearch.m \
     $(SRC_DIR)/ApolloCommentSearchModel.m \
     $(SRC_DIR)/ApolloRedditSearchQuery.m \

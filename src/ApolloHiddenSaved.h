@@ -6,8 +6,10 @@ __BEGIN_DECLS
 BOOL ApolloHiddenSaveShouldSuppressContextMenu(UIContextMenuInteraction *interaction, CGPoint location);
 NSArray *ApolloHiddenSavedRead(NSString *account);
 BOOL ApolloHiddenSavedWrite(NSArray *rows, NSString *account);
+UIViewController *ApolloMakeHiddenSavedFeed(NSString *account);
+BOOL ApolloIsHiddenSavedFeed(id controller);
 __END_DECLS
 
-@interface ApolloHiddenSavedController : UITableViewController
+@interface ApolloHiddenSavedEditor : UITableViewController
 @property(nonatomic, copy) NSString *account;
 @end

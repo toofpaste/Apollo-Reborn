@@ -17,6 +17,7 @@
 #import "ApolloActionMenu.h"
 #import "ApolloNativeActionMenus.h"
 #import "ApolloUpvotedPostsFeed.h"
+#import "ApolloHiddenSaved.h"
 #import "ApolloTextureDecls.h"
 #import "ApolloAccountCredentials.h"
 
@@ -1118,6 +1119,7 @@ static void ApolloRecentlyReadFixEmptyLabel(UILabel *label) {
     for (UIResponder *responder = label.nextResponder; responder; responder = responder.nextResponder) {
         if (![responder isKindOfClass:[UIViewController class]]) continue;
         if (ApolloIsRecentlyReadFeed(responder)) label.text = @"No recently read posts";
+        else if (ApolloIsHiddenSavedFeed(responder)) label.text = @"No hidden saves to display";
         return;
     }
 }

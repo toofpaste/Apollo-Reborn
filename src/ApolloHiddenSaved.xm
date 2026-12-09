@@ -160,7 +160,11 @@ static UIViewController *Owner(UIView *view) {
     UIViewController *owner = Owner(gesture.view);
     NSString *account = ApolloActiveAccountUsername().lowercaseString;
     if (self.opensFolder) {
-        ApolloHiddenSavedController *folder = [ApolloHiddenSavedController new]; folder.account = account;
+        UIViewController *folder = ApolloMakeHiddenSavedFeed(account);
+        if (!folder) {
+            ApolloShowToastWithStyle(@"Couldn’t open Hidden Saved", nil, ApolloToastStyleError, nil);
+            return;
+        }
         [owner.navigationController pushViewController:folder animated:YES];
     } else {
         id link = ApolloObjectIvar(owner, "link");

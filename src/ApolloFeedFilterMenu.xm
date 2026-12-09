@@ -41,13 +41,13 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
         _button.layer.shadowOffset = CGSizeMake(0, 2);
         _button.layer.shadowOpacity = 0.18;
         _button.layer.shadowRadius = 5;
-        _button.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+        [_button setImage:[UIImage systemImageNamed:@"eye.slash"] forState:UIControlStateNormal];
         [_button addTarget:self action:@selector(toggleMenu) forControlEvents:UIControlEventTouchUpInside];
         [_button addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(drag:)]];
         _button.accessibilityLabel = @"Feed filters";
         _button.accessibilityHint = @"Opens filter options. Drag to move.";
         [feed.view addSubview:_button];
-        [self updateButton];
+        [self layout];
     }
     return self;
 }
@@ -71,10 +71,9 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
 - (void)layout {
     CGRect area = [self usableArea];
     if (CGRectIsEmpty(area)) return;
-    CGFloat width = self.filter.mode == ApolloFeedAllContent ? 44 : 106;
-    CGFloat x = area.origin.x + self.position.x * MAX(0, area.size.width - width);
+    CGFloat x = area.origin.x + self.position.x * MAX(0, area.size.width - 44);
     CGFloat y = area.origin.y + self.position.y * MAX(0, area.size.height - 44);
-    self.button.frame = CGRectMake(round(x), round(y), width, 44);
+    self.button.frame = CGRectMake(round(x), round(y), 44, 44);
     UIView *host = self.feed.view;
     if (!self.panel && host.subviews.lastObject != self.button) [host bringSubviewToFront:self.button];
     if (!self.panel) return;
@@ -105,17 +104,6 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
         [NSUserDefaults.standardUserDefaults setObject:@[@(self.position.x), @(self.position.y)] forKey:positionKey];
 }
 
-- (void)updateButton {
-    ApolloFeedContentMode mode = self.filter.mode;
-    NSString *title = mode == ApolloFeedHideNSFW ? @"  18+ hidden" : (mode == ApolloFeedOnlyNSFW ? @"  18+ only" : nil);
-    NSString *icon = mode == ApolloFeedOnlyNSFW ? @"eye.fill" : (self.filter.seenIDs.count ? @"eye.slash.fill" : @"eye.slash");
-    [self.button setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
-    [self.button setTitle:title forState:UIControlStateNormal];
-    [self.button setTitleColor:self.feed.view.tintColor forState:UIControlStateNormal];
-    self.button.accessibilityValue = title ?: (self.filter.seenIDs.count ? @"Seen posts hidden" : @"All posts");
-    [self layout];
-}
-
 - (NSArray *)feedIdentity {
     NSInteger tag = ApolloPostsTypeTagFromViewController(self.feed);
     NSString *name = ApolloNamedSubredditForPostsController(self.feed) ?: self.feed.navigationItem.title ?: self.feed.title ?: @"";
@@ -129,7 +117,6 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
     id table = ApolloObjectIvar(self.feed, "tableNode");
     objc_setAssociatedObject(table, &filterKey, self.filter, OBJC_ASSOCIATION_RETAIN);
     if ([table respondsToSelector:@selector(reloadData)]) [table reloadData];
-    [self updateButton];
 }
 
 - (void)checkFeed {
@@ -200,7 +187,7 @@ ApolloFeedFilter *ApolloCurrentFeedFilter(id node) {
     [self checkFeed];
     self.identity = [self feedIdentity];
     self.panel = [[UIStackView alloc] initWithArrangedSubviews:@[
-        [self row:0 title:@"Hide seen posts" icon:@"eye.slash" selected:NO],
+        [self row:0 title:@"Hide seen posts" icon:@"eye.slash" selected:self.filter.seenIDs.count > 0],
         [self row:1 title:@"Unhide seen posts" icon:@"arrow.uturn.backward" selected:NO],
         [self row:2 title:@"Hide NSFW posts" icon:@"hand.raised" selected:self.filter.mode == ApolloFeedHideNSFW],
         [self row:3 title:@"Only NSFW posts" icon:@"eye" selected:self.filter.mode == ApolloFeedOnlyNSFW]
