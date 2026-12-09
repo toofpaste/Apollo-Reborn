@@ -40,7 +40,7 @@ static NSArray<NSString *> *SavedOrder(NSString *account) {
 
 @implementation ApolloHiddenSavedListing
 - (BOOL)available {
-    return !self.locked && self.feed && [self.account isEqualToString:ApolloActiveAccountUsername()];
+    return !self.locked && self.feed && [self.account isEqualToString:ApolloActiveAccountUsername().lowercaseString];
 }
 
 - (void)lock {
@@ -107,7 +107,7 @@ static NSArray<NSString *> *SavedOrder(NSString *account) {
 @end
 
 UIViewController *ApolloMakeHiddenSavedFeed(NSString *account) {
-    if (!account.length || ![account isEqualToString:ApolloActiveAccountUsername()]) return nil;
+    if (!account.length || ![account isEqualToString:ApolloActiveAccountUsername().lowercaseString]) return nil;
     static NSUInteger sequence;
     NSString *key = [NSString stringWithFormat:@"~hs%lx", (unsigned long)++sequence];
     UIViewController *feed = ApolloMakeUpvotedPostsFeed(key);

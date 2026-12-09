@@ -29,7 +29,7 @@ static BOOL IsOwnUpvotedFeed(UIViewController *feed) {
     // also use this tag, with synthetic usernames.
     if (!feed || ApolloPostsTypeTagFromViewController(feed) != 2) return NO;
     NSString *owner = ApolloReadSwiftStringIvar(feed, "currentPostsType");
-    return owner.length && [owner.lowercaseString isEqualToString:ApolloActiveAccountUsername()];
+    return owner.length && [owner.lowercaseString isEqualToString:ApolloActiveAccountUsername().lowercaseString];
 }
 
 static NSArray<RDKLink *> *PostsForBatch(UIViewController *feed) {

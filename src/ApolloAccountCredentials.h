@@ -120,8 +120,8 @@ NSString *ApolloRedirectURIForCredential(id _Nullable credential);
 // from RedditAccounts2.
 BOOL ApolloAccountCredentialsPinInteractiveSignIn(id _Nullable client, NSString *username);
 
-// Lowercased username of the account RDKClient currently considers signed in
-// ([[RDKClient sharedClient] currentUser].username), or nil if none/unavailable.
+// Username of the selected account in Apollo's persisted accounts, preserving
+// Reddit's capitalization, or nil if none/unavailable.
 NSString * _Nullable ApolloActiveAccountUsername(void);
 
 // A persisted active-account lookup that distinguishes a real signed-out state

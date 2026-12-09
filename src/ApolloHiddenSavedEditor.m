@@ -47,7 +47,7 @@
 }
 
 - (void)removeSelected {
-    if (![self.account isEqualToString:ApolloActiveAccountUsername()]) return;
+    if (![self.account isEqualToString:ApolloActiveAccountUsername().lowercaseString]) return;
     NSMutableSet *ids = [NSMutableSet set];
     for (NSIndexPath *path in self.tableView.indexPathsForSelectedRows) [ids addObject:_rows[path.row][@"id"]];
     if (!ids.count) return;
