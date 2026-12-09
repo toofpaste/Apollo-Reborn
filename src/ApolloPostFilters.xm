@@ -35,6 +35,7 @@
 #import "ApolloCommon.h"
 #import "ApolloState.h"
 #import "ApolloPostFilterStore.h"
+#import "ApolloFeedFilter.h"
 #import "ApolloSwiftRuntime.h"
 #import "Tweak.h"
 #import "UserDefaultConstants.h"
@@ -175,10 +176,21 @@ static BOOL ApolloPFShouldHideLink(id link) {
 
 #pragma mark - Cell / node helpers
 
+static id ApolloPFOwningTableNode(id cellNode);
+
+static ApolloFeedFilter *ApolloPFMenuFilter(id cell) {
+    id owner = ApolloPFOwningTableNode(cell);
+    return ApolloCurrentFeedFilter(owner ?: cell);
+}
+
 static BOOL ApolloPFCellShouldHide(id cell) {
-    // Fast out: nothing configured (the common case).
-    if (!ApolloPFFiltersConfigured()) return NO;
-    return ApolloPFShouldHideLink(ApolloObjectIvar(cell, "link"));
+    ApolloFeedFilter *filter = ApolloPFMenuFilter(cell);
+    BOOL hasRules = ApolloPFFiltersConfigured();
+    if (!filter && !hasRules) return NO;
+    RDKLink *link = ApolloObjectIvar(cell, "link");
+    if (filter && [(id)link isKindOfClass:ApolloClassRDKLink] &&
+        [filter hidesPost:link.fullName nsfw:(link.isNSFW || link.crosspostParent.isNSFW)]) return YES;
+    return hasRules && ApolloPFShouldHideLink(link);
 }
 
 // Zero-size layout spec used to collapse a hidden cell.
@@ -337,7 +349,7 @@ static void ApolloPFUpdateHiddenRow(id postNode, BOOL hidden) {
     }
 }
 static BOOL ApolloPFSeparatorShouldCollapse(id sepNode) {
-    if (!ApolloPFFiltersConfigured()) return NO;
+    if (!ApolloPFFiltersConfigured() && !ApolloPFMenuFilter(sepNode)) return NO;
     NSIndexPath *separatorPath = ApolloPFNodeIndexPath(sepNode);
     NSIndexPath *postPath = ApolloPFPostPathForSeparatorPath(separatorPath);
     if (!postPath) return NO;
@@ -490,7 +502,7 @@ static void ApolloPFReloadTableNodeOfVC(id vc) {
 // instead of the row-keyed set: hiding a post deletes its two rows, which shifts
 // every row below it while the set still holds the old row numbers.
 static BOOL ApolloPFSeparatorShouldCollapseOnMain(id separatorNode) {
-    if (!ApolloPFFiltersConfigured()) return NO;
+    if (!ApolloPFFiltersConfigured() && !ApolloPFMenuFilter(separatorNode)) return NO;
     id owning = ApolloPFOwningTableNode(separatorNode);
     NSIndexPath *postPath = ApolloPFPostPathForSeparatorPath(ApolloPFNodeIndexPath(separatorNode));
     SEL nodeSelector = @selector(nodeForRowAtIndexPath:);

@@ -48,6 +48,9 @@ jobs:
         run: |
           sh tests/run_reddit_search_query_tests.sh
           sh tests/run_comment_search_model_tests.sh
+          xcrun --sdk macosx clang -fobjc-arc -Wall -Wextra -Werror -framework Foundation \
+            -Isrc src/ApolloFeedFilter.m tests/feed_filter_tests.m -o "$RUNNER_TEMP/feed-filter-tests"
+          "$RUNNER_TEMP/feed-filter-tests"
 
       - name: Build rootful tweak package
         # The .deb is only an intermediate here (and a short-lived PR artifact),

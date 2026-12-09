@@ -321,7 +321,7 @@ static char kRecentlyReadFeedKey;
 
 typedef void (^ApolloRecentlyReadListingCompletion)(NSArray *links, RDKPagination *pagination, NSError *error);
 
-static BOOL ApolloIsRecentlyReadFeed(id controller) {
+BOOL ApolloIsRecentlyReadFeed(id controller) {
     return controller && objc_getAssociatedObject(controller, &kRecentlyReadFeedKey) != nil;
 }
 

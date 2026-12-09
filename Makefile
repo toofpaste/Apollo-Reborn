@@ -486,6 +486,8 @@ ApolloReborn_FILES = \
     $(SRC_DIR)/ApolloFilterText.m \
     $(SRC_DIR)/ApolloPostFilterStore.m \
     $(SRC_DIR)/ApolloPostFilters.xm \
+    $(SRC_DIR)/ApolloFeedFilter.m \
+    $(SRC_DIR)/ApolloFeedFilterMenu.xm \
     $(SRC_DIR)/ApolloFiltersBlocksInject.xm \
     $(SRC_DIR)/ApolloSubredditFilterDetailViewController.m \
     $(SRC_DIR)/PictureInPictureViewController.m \
